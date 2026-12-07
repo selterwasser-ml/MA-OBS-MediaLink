@@ -1,0 +1,12 @@
+{
+  "repository": "selterwasser-ml/MA-OBS-MediaLink",
+  "tag": "v1.0.0",
+  "title": "MA OBS MediaLink 1.0 – Erste reguläre Veröffentlichung",
+  "obsPluginVersion": "1.0.0",
+  "maPluginVersion": "1.0",
+  "sourceCommit": "5f7574011e49652599bdcd506254027a1e0b3597",
+  "buildRunId": 47798980901,
+  "artifactId": 16048998752,
+  "artifactSha256": "351122e308d43ce24e9a408732d026edf267ecaa66aea3b8c877c317c15d7703",
+  "setupSha256": "edee5cd12e2838b5cb209e98c1f04493dc9146f0a0fa2c66265070a2ac638103"
+}

@@ -1,0 +1,42 @@
+name: MediaLink 1.0 veroeffentlichen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-stable.yml'
+      - 'releases/stable.json'
+permissions:
+  contents: read
+concurrency:
+  group: medialink-stable-release-v1
+  cancel-in-progress: false
+jobs:
+  publish:
+    name: Geprueften 1.0-Build veroeffentlichen
+    if: github.repository == 'selterwasser-ml/MA-OBS-MediaLink' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Release-Grenzen pruefen
+        run: python -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Festgelegte Pakete pruefen und als regulaere Version veroeffentlichen
+        run: python tools/publish_stable.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Release-Bericht und Pakete sichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: MA-OBS-MediaLink-v100-release
+          path: dist/stable-release/*
+          if-no-files-found: error
+          retention-days: 90
