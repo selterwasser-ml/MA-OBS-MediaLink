@@ -175,7 +175,7 @@ function Cmd(text)
     error('Unsupported command: '..text)
 end
 local A=assert(loadcore())('MA OBS MediaLink','Bedienung')
-local c=A.default_config();c.configured=1
+local c=A.default_config();c.main=3;c.fade=300;c.controller=301;c.configured=1
 local function expect_error(fn,pattern)
     local ok,e=pcall(fn);assert(not ok and tostring(e):find(pattern,1,true),tostring(e))
 end
@@ -285,7 +285,7 @@ end
 A.main();if A.state.running then A.stop() end
 local all='';for _,t in ipairs(displayed) do all=all..t.message end
 assert(all:find('Copyright © 2026 Oliver Cassel',1,true) and all:find('Für Farin und Bela.',1,true))
-assert(all:find('Diese Beta-Version befindet sich in Entwicklung.',1,true))
+assert(all:find('Version 1.0 · Erste reguläre Veröffentlichung.',1,true))
 print('PASS: raw mapping, patch, selection, revisions, dispatch, sender lock, startup and About')
 
 -- Setup Save does not require a live hardware/patch preflight.
@@ -384,7 +384,7 @@ GetVar=normal_getvar
 -- Upgrade invalidates callbacks and releases its previous local sender via DelVar.
 A.start(c);local old_epoch=A.state.epoch;A.state.version='0.32'
 local upgraded=assert(loadcore())('MA OBS MediaLink','Bedienung')
-assert(not upgraded.state.running and upgraded.state.epoch>old_epoch and upgraded.state.version=='0.43')
+assert(not upgraded.state.running and upgraded.state.epoch>old_epoch and upgraded.state.version=='1.0')
 assert(variables.MAOBS_ML31_SENDER==nil and variables.MAOBS_ML31_LAST==1)
 local before_upgrade_tick=#commands;A.tick(old_epoch);assert(#commands==before_upgrade_tick)
 print('PASS: v0.33 zero-return GetVar normalization, first Start, missing LAST/TOKEN/HEARTBEAT, idempotent DelVar release, numeric SetVar result/readback, failed claim/timer rollback, stopped runtime on delete refusal, actual diagnosis release, compatible upgrade')
@@ -527,7 +527,7 @@ local all_main_children=main.children;main.children={recovery_main};main.current
 SetVar(nil,'MAOBS_ML31_CONFIG',A.encode(recovery_cfg))
 A.state.version='0.34'
 local B=assert(loadcore())('MA OBS MediaLink','Bedienung')
-assert(B.state.version=='0.43')
+assert(B.state.version=='1.0')
 B.start(recovery_cfg);B.tick(B.state.epoch)
 assert(B.state.running and B.state.map[recovery_entry.key].control==1002)
 assert(stores()==before_recover and legacy_cue.name==legacy_name)
@@ -548,7 +548,7 @@ BuildDetails=nil;assert(A.ma_build_version()=='unbekannt')
 print('PASS: optional MA build readout')
 
 -- v0.39: visible names are no longer the ownership key. Old identities remain valid.
-local tc=A.default_config();tc.configured=1;tc.base=101
+local tc=A.default_config();tc.main=3;tc.fade=300;tc.controller=301;tc.configured=1;tc.base=101
 if A.state.running then A.stop('Aus') end
 A.clearvar('SENDER');A.clearvar('HEARTBEAT')
 local target=sequences[900]
@@ -759,7 +759,7 @@ do
     assert(diagnostics[1]:find('stack traceback',1,true))
     -- The failed factory is retryable after the MA API becomes available.
     blocked=false;public.Bedienung()
-    assert(old_state.version=='0.43' and dialogs[#dialogs].title:find('Betrieb',1,true))
+    assert(old_state.version=='1.0' and dialogs[#dialogs].title:find('Betrieb',1,true))
     assert(not old_state.running and not old_state.ui)
     -- Already initialized runtime failures must not escape the entry either.
     blocked=true;public.Bedienung()
@@ -811,3 +811,26 @@ assert(loadfile('tests/auto_fades_cases.lua'))()(A,c,main,cueobject,commands,
         if kind=='programmer' then programmer[3001]=enabled and {{absolute_value=123}} or nil
         else fault=enabled and 'Store DataPool 1 Sequence 3' or nil end
     end)
+
+do
+    -- Check the first-use form, not just the configuration constructor.
+    local old_box=MessageBox
+    local saved_config=variables.MAOBS_ML31_CONFIG
+    variables.MAOBS_ML31_CONFIG=nil
+    local fresh=A.validate(A.decode(nil))
+    local observed=false
+    function MessageBox(t)
+        local expected={['01 Datenpool']='1',['02 Auszulesende Sequenz']='1',
+            ['03 Fade-Fixture']='900',['04 Steuer-Fixture']='901',['05 Steuersequenz']='900'}
+        for _,field in ipairs(t.inputs or {}) do
+            assert(tostring(field.value)==expected[field.name],field.name);observed=true
+        end
+        return {success=true,result=0}
+    end
+    assert(A.setup(fresh)==fresh and observed and variables.MAOBS_ML31_CONFIG==nil)
+    -- An existing show keeps its own values instead of adopting new defaults.
+    variables.MAOBS_ML31_CONFIG=saved_config
+    assert(A.encode(A.decode(saved_config))==saved_config)
+    MessageBox=old_box
+    print('PASS: first-use setup defaults DP1/S1/F900/C901/Control900; Cancel writes nothing and stored show settings retained')
+end

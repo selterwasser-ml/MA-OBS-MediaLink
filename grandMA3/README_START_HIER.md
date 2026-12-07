@@ -1,6 +1,6 @@
-# MA OBS MediaLink – grandMA3 v0.43 BETA
+# MA OBS MediaLink – grandMA3 1.0
 
-Testversion vom 11. November 2026. Grundlage: GitHub main
+Reguläre Veröffentlichung vom 7. Dezember 2026. Grundlage: GitHub main
 `3a49dc48d842e37e707bec3a287991257389ca42` (MA v0.42, OBS v0.46).
 Der OBS-Teil benötigt für diese Änderung keinen neuen Build; das bestehende
 3+7-Kanal-Protokoll und die beiden Fixtureprofile bleiben erhalten.
@@ -13,6 +13,7 @@ Der OBS-Teil benötigt für diese Änderung keinen neuen Build; das bestehende
    (Bedienung und Autostart) gehören zu demselben Plugin.
 3. Unter Einrichtung Datenpool, auszulesende Sequenz, Fade-Fixture,
    Steuer-Fixture, Steuersequenz und Startverhalten festlegen.
+   Beim ersten Öffnen ohne gespeicherte Konfiguration gelten: Datenpool 1, Lesesequenz 1, Fade-Fixture 900, Steuerfixture 901, Steuersequenz 900.
    Bestehende Einstellungen werden übernommen; frühere Vergabeeinstellungen entfallen.
 4. Fixtures wie bisher patchen, siehe `fixtures/README.md`. Diagnose prüfen.
 5. An den gewünschten Cues eine Note wie `OBS:1` oder `OBS:12` eintragen.

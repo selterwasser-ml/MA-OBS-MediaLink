@@ -102,6 +102,20 @@ int main() {
     ma_video.forced_showing.insert("video");shown=&media;
     ma_video.manual("video","restart");assert(calls["command"]==1 && ma_video.pending[0].manual_override);
     ma_media_runtime_tick();assert(calls["tick"]==1 && calls["audio_apply"]==1);
+    // The collection checkbox now changes the actual runtime immediately,
+    // before Save: both video commands and audio processing must stop.
+    ma_video.set_enabled(false);
+    assert(!ma_video.enabled && ma_video.pending.empty() && calls["restore"]==1);
+    const auto disabled_calls=calls;
+    for (int i=0;i<100;++i) {ma_media_runtime_tick();ma_video.manual("video","restart");}
+    assert(calls["tick"]==disabled_calls.at("tick") && calls["command"]==disabled_calls.at("command"));
+    assert(calls["audio_apply"]==disabled_calls.at("audio_apply"));
+    // Repeated deselection is inert; Cancel restores only the enable state.
+    const int restored_on_disable=calls["restore"];
+    ma_video.set_enabled(false);assert(calls["restore"]==restored_on_disable);
+    ma_video.set_enabled(true);assert(ma_video.enabled);
+    calls["restore"]=0;calls["dec_showing"]=0;
+    ma_video.forced_showing.insert("video");
     ma_video.media_fade_weights["video"]=.3f;ma_video.continued_audio["video"]=Pending{};
     pilot_stop();
     assert(!program_pilot.active && !pilot_ui_active.load());

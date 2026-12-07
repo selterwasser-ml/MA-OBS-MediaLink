@@ -56,12 +56,32 @@ jobs:
         env:
           MEDIALINK_REVISION: ${{ github.sha }}
         run: python tools/build_packages.py
+      - name: Windows-Installer bauen
+        run: ./installer/Build_Installer.ps1
+      - name: Veroeffentlichte v0.46 Beta 2 fuer den Updatetest laden
+        if: github.repository == 'selterwasser-ml/MA-OBS-MediaLink'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.46.0-beta.2 --repo selterwasser-ml/MA-OBS-MediaLink --pattern MA_OBS_MediaLink_v046_Setup_x64.exe --dir "$env:RUNNER_TEMP/medialink-prev"
+          if ($LASTEXITCODE -ne 0) { throw 'Bisherige Beta konnte nicht geladen werden.' }
+      - name: Installer auf dem Testrechner pruefen
+        run: |
+          $previousSetup = "$env:RUNNER_TEMP/medialink-prev/MA_OBS_MediaLink_v046_Setup_x64.exe"
+          if (Test-Path -LiteralPath $previousSetup) {
+            ./installer/Test_Installer.ps1 -PreviousSetup $previousSetup
+          } else {
+            ./installer/Test_Installer.ps1
+          }
+      - name: Pruefsummen inklusive Setup erzeugen
+        run: python tools/build_packages.py --finalize-installer
       - name: Pakete zum Herunterladen bereitstellen
         uses: actions/upload-artifact@v4
         with:
-          name: MA-OBS-MediaLink-v045-MA043-windows-x64
+          name: MA-OBS-MediaLink-v100-MA100-windows-x64
           path: |
             dist/*.zip
+            dist/*_Setup_x64.exe
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

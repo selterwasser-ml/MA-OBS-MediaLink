@@ -1,5 +1,15 @@
 # Änderungen
 
+## Version 1.0.0 – 7. Dezember 2026
+
+- Erste reguläre Windows-x64-Version: OBS-Plugin 1.0.0 und grandMA3-Plugin 1.0.
+- Loop-Änderungen werden nach dem Speichern auch für bereits laufende Medienregeln übernommen. Wiedergabeposition und manueller Pause-/Stop-Zustand bleiben erhalten.
+- Gespeicherte Regeln werden in die laufende Mediensteuerung übernommen, ohne die Quelle oder den Startauslöser neu anzulegen. Nicht gespeicherte Entwürfe bleiben getrennt.
+- Die Freigabe „Video- und Audiosteuerung für diese Szenensammlung“ wirkt jetzt unmittelbar auf die Ausführung. Ausschalten entfernt temporäre Audioregeln und gibt native Quelleneinstellungen zurück. Bearbeiten bleibt möglich; Abbrechen stellt den vorherigen Freigabezustand wieder her.
+- Neue MA-Vorgaben ausschließlich für die Ersteinrichtung: Datenpool 1, Lesesequenz 1, Fade-Fixture 900, Steuerfixture 901, Steuersequenz 900. Gespeicherte Showwerte bleiben erhalten.
+- Erweiterte Regressionstests und Upgradeprüfung von der veröffentlichten v0.46.0-beta.2.
+- Bestehendes sACN-Protokoll und beide Fixtureprofile bleiben kompatibel.
+
 ## grandMA3 v0.43 BETA
 
 - Direkte automatische Fade-Werte in allen gültigen OBS-Cues der Lesesequenz; keine Preset-Erzeugung oder Preset-Einstellungen mehr.

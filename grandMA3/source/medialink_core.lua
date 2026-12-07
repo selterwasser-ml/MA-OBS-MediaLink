@@ -1,9 +1,9 @@
--- MA OBS MediaLink v0.43 BETA | Copyright © 2026 Oliver Cassel
+-- MA OBS MediaLink v1.0 | Copyright © 2026 Oliver Cassel
 -- Für Farin und Bela.
 -- One pool plugin, two entry components (UI / startup), one shared runtime.
 -- OBS transport remains the tested 3+7 channel sACN layout.
 local _, componentName, signals, component_handle = ...
-local VERSION='0.43'
+local VERSION='1.0'
 local CONTROL_LABEL='MediaLink – Nicht löschen'
 local ui_display
 local PREFIX='MAOBS_ML31_'
@@ -70,7 +70,7 @@ local function writevar(key,value)
 end
 local config_fields={'dp','main','fade','controller','control','startup'}
 local function default_config()
-    return {dp=1,main=3,fade=300,controller=301,control=900,
+    return {dp=1,main=1,fade=900,controller=901,control=900,
         startup=3,configured=0}
 end
 local function encode(c)
@@ -977,7 +977,7 @@ local function native_dialog(t)
 end
 local function box(title,message,extra)
     local context=gv()
-    local t={title='MA OBS MediaLink · v'..VERSION..' BETA – '..title,message=message,
+    local t={title='MA OBS MediaLink · v'..VERSION..' – '..title,message=message,
         commands={{value=0,name='Schließen'}},autoCloseOnInput=false}
     for k,v in pairs(extra or {}) do t[k]=v end
     local custom=native_dialog(t)
@@ -1105,8 +1105,8 @@ local function diagnosis(c)
     end
 end
 local function about()
-    box('Über','MA OBS MediaLink\nVersion '..VERSION..' · BETA\nSzenen, Video und Audio aus grandMA3 steuern.\n\n'..
-        'Copyright © 2026 Oliver Cassel\n\nFür Farin und Bela.\n\nDiese Beta-Version befindet sich in Entwicklung.')
+    box('Über','MA OBS MediaLink\nVersion '..VERSION..'\nSzenen, Video und Audio aus grandMA3 steuern.\n\n'..
+        'Copyright © 2026 Oliver Cassel\n\nFür Farin und Bela.\n\nVersion 1.0 · Erste reguläre Veröffentlichung.')
 end
 local function main(display_handle,argument)
     if S.vars and S.vars~=gv() then

@@ -40,6 +40,7 @@ struct obs_source_t {
     std::string name="media",id="ffmpeg_source";
     obs_data_t *settings=obs_data_create(),*private_data=obs_data_create();
     int refs=1,updates=0,ma_filters=0,user_filters=2;
+    obs_source_t() {settings->defaults["is_local_file"]=true;}
     ~obs_source_t() {assert(refs==1);obs_data_release(settings);obs_data_release(private_data);}
 };
 bool ma_ffmpeg_source(obs_source_t *s) {return s && s->id=="ffmpeg_source";}
@@ -62,9 +63,36 @@ void blog(int,const char *,...) {}
 #include "../src/source_settings.h"
 static bool control_active=true;
 static bool ma_media_control_active(){return control_active;}
-struct MAVideoRule {std::string on_end="loop",before="first";};
+struct MAVideoRule {std::string on_end="loop",before="first";bool prepare_source=true;};
 #include "prepare_under_test.inc"
 int main() {
+    {
+        // A saved Loop change reaches the running decoder without replacing
+        // the source or altering activation/preload settings.
+        obs_source_t source;
+        MAVideoRule rule;
+        obs_data_set_bool(source.settings,"restart_on_activate",true);
+        obs_data_set_bool(source.settings,"close_when_inactive",true);
+        obs_data_set_bool(source.settings,"looping",false);
+        control_active=false;ma_video_sync_live_end(&source,rule);assert(source.updates==0);
+        control_active=true;ma_video_sync_live_end(&source,rule);
+        assert(source.updates==1 && obs_data_get_bool(source.settings,"looping"));
+        assert(obs_data_get_bool(source.settings,"restart_on_activate"));
+        assert(obs_data_get_bool(source.settings,"close_when_inactive"));
+        for (int i=0;i<1000;++i) ma_video_sync_live_end(&source,rule);
+        assert(source.updates==1);
+        rule.on_end="hold";ma_video_sync_live_end(&source,rule);
+        assert(source.updates==2 && !obs_data_get_bool(source.settings,"looping"));
+        rule.on_end="black";ma_video_sync_live_end(&source,rule);
+        assert(source.updates==3 && obs_data_get_bool(source.settings,"clear_on_media_end"));
+        rule.prepare_source=false;rule.on_end="loop";ma_video_sync_live_end(&source,rule);
+        assert(source.updates==3);
+        rule.prepare_source=true;
+        obs_data_set_bool(source.settings,"is_local_file",false);ma_video_sync_live_end(&source,rule);
+        assert(source.updates==3); // network-source updates can restart playback
+        assert(ma_restore_media_settings(&source));
+        assert(!obs_data_get_bool(source.settings,"looping"));
+    }
     for (unsigned values=0;values<16;++values) for (unsigned users=0;users<16;++users) {
         obs_source_t source;
         unsigned index=0;

@@ -76,7 +76,8 @@ int main() {
     assert(engine.additions.size()==1 && engine.pending[0].position==42000 && engine.pending[1].position==9000);
     // Updating a rule must not recreate an already-running source.
     engine.rules["scene"]["a"].marker=77;assert(engine.save());
-    engine.sync_scene_membership(cue);assert(engine.pending[0].rule.marker==1);
+    engine.sync_scene_membership(cue);assert(engine.pending[0].rule.marker==77);
+    assert(engine.pending[0].fired && engine.pending[0].manual_override && engine.pending[0].position==42000);
     // Removing A releases only its ownership; B is unaffected.
     catalog["scene"]={{"b","B",true}};engine.sync_scene_membership(cue);
     assert(engine.pending.size()==1 && engine.pending[0].source==QString("b"));

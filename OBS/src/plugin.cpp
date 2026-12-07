@@ -77,7 +77,7 @@
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("obs-sacn-crossfade", "en-US")
-MODULE_EXPORT const char *obs_module_description(void) { return "MA OBS MediaLink – Szenen, Video und Audio aus grandMA3 steuern (v0.46 BETA)"; }
+MODULE_EXPORT const char *obs_module_description(void) { return "MA OBS MediaLink – Szenen, Video und Audio aus grandMA3 steuern (v1.0)"; }
 
 namespace {
 static bool ma_obs_exiting=false;
@@ -1590,7 +1590,7 @@ static bool pilot_start(bool interactive) {
     p.replaced = false;
     pilot_ui_active.store(true);
     pilot_ui_output_owned.store(true);
-    blog(LOG_WARNING, "MA OBS MA-Steuerung v0.46: EXPERIMENTAL transition-wrapper channel 0 active");
+    blog(LOG_WARNING, "MA OBS MA-Steuerung v1.0: EXPERIMENTAL transition-wrapper channel 0 active");
 
     p.status_timer = new QTimer();
     QObject::connect(p.status_timer, &QTimer::timeout, [] {
@@ -1764,7 +1764,7 @@ bool obs_module_load(void) {
     ma_video_runtime_timer->start(50);
     obs_frontend_add_event_callback(pilot_frontend_event, nullptr);
     monitor_dock = new MonitorDock();
-    if (!obs_frontend_add_dock_by_id("ma-sacn-crossfade-monitor", "MA OBS MediaLink · v0.46 BETA", monitor_dock.data())) {
+    if (!obs_frontend_add_dock_by_id("ma-sacn-crossfade-monitor", "MA OBS MediaLink · v1.0", monitor_dock.data())) {
         delete monitor_dock.data();
         monitor_dock = nullptr;
         blog(LOG_WARNING, "MA Crossfade: could not create monitor dock");

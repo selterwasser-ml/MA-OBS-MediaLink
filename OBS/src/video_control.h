@@ -1,4 +1,4 @@
-// MA OBS MediaLink v0.46 Video + Audio Control Beta - Qt/UI-thread orchestration for OBS media sources.
+// MA OBS MediaLink v1.0 Video + Audio Control - Qt/UI-thread orchestration for OBS media sources.
 // Included exactly once from plugin.cpp, inside its anonymous namespace.
 // Never retain OBS scene/source pointers across a collection switch.
 #pragma once
@@ -240,6 +240,24 @@ static void ma_video_restore_hold(obs_source_t *source) {
     }
     obs_data_release(settings);
 }
+// OBS 33 updates these local-file options in its existing decoder. Restrict
+// this to end behavior: preparing the whole source again would alter timing.
+static void ma_video_sync_live_end(obs_source_t *source,const MAVideoRule &rule) {
+    if (!ma_media_control_active() || !rule.prepare_source || !ma_ffmpeg_source(source)) return;
+    obs_data_t *settings=obs_source_get_settings(source);
+    if (!settings) return;
+    if (!obs_data_get_bool(settings,"is_local_file")) {obs_data_release(settings);return;}
+    const bool looping=rule.on_end=="loop",clear=rule.on_end=="black";
+    if (obs_data_get_bool(settings,"looping")!=looping ||
+        obs_data_get_bool(settings,"clear_on_media_end")!=clear) {
+        if (ma_remember_media_settings(source,settings)) {
+            obs_data_set_bool(settings,"looping",looping);
+            obs_data_set_bool(settings,"clear_on_media_end",clear);
+            obs_source_update(source,settings);
+        }
+    }
+    obs_data_release(settings);
+}
 #include "media_actions.h"
 static bool ma_video_command(const QString &uuid, const QString &operation) {
     if (!ma_media_control_active()) return false;
@@ -432,6 +450,11 @@ struct MAVideoEngine {
         reset_runtime();
         ma_restore_media_sources();
     }
+    void set_enabled(bool active) {
+        if (enabled==active) return;
+        enabled=active;
+        if (!active) stop_pilot();
+    }
     void change_collection(bool pause) {
         suspended=pause;
         if (pause) stop_pilot();
@@ -497,7 +520,13 @@ struct MAVideoEngine {
             if (rule.enabled) eligible.emplace(media.uuid,rule);
         }
         for (auto it=pending.begin();it!=pending.end();) {
-            if (eligible.count(it->source)) {++it;continue;}
+            const auto saved=eligible.find(it->source);
+            if (saved!=eligible.end()) {
+                // Refresh saved choices without recreating a running source or
+                // re-arming its start rule. Draft/failed saves stay isolated.
+                it->rule=saved->second;
+                ++it;continue;
+            }
             const QString uuid=it->source;
             it=pending.erase(it);
             // Removing a scene item must not stop another scene's shared decoder.
@@ -655,6 +684,11 @@ struct MAVideoEngine {
             last_membership_ms=now;
         }
         for (auto &p:pending) {
+            if (p.fired && p.rule.prepare_source) {
+                const auto id=p.source.toUtf8();
+                obs_source_t *source=obs_get_source_by_uuid(id.constData());
+                if (source) {ma_video_sync_live_end(source,p.rule);obs_source_release(source);}
+            }
             if (p.fired && p.rule.on_end=="loop") {
                 const QByteArray id=p.source.toUtf8();
                 obs_source_t *source=obs_get_source_by_uuid(id.constData());
@@ -747,12 +781,12 @@ static void ma_settings_dialog(int initial_tab) {
     QDialog dialog(static_cast<QWidget *>(obs_frontend_get_main_window()));
     dialog.setWindowIcon(QIcon(QStringLiteral(":/ma-obs-medialink/medialink-logo.png")));
     ma_settings_window=&dialog;
-    dialog.setWindowTitle("MA OBS MediaLink · v0.46 BETA – Einstellungen");
+    dialog.setWindowTitle("MA OBS MediaLink · v1.0 – Einstellungen");
     dialog.resize(1050,720); dialog.setMinimumSize(760,480);
     const QByteArray geometry=view.value("geometry").toByteArray();
     if (!geometry.isEmpty()) dialog.restoreGeometry(geometry);
     auto *window_layout=new QVBoxLayout(&dialog);
-    window_layout->addWidget(new QLabel("MA OBS MediaLink · v0.46 BETA",&dialog));
+    window_layout->addWidget(new QLabel("MA OBS MediaLink · v1.0",&dialog));
     auto *tabs=new QTabWidget(&dialog); tabs->setObjectName("medialink_settings_tabs");
     window_layout->addWidget(tabs,1);
     std::function<bool()> save_native;
@@ -767,7 +801,7 @@ static void ma_settings_dialog(int initial_tab) {
     auto *reload=new QPushButton("Szenen/Quellen neu einlesen", &dialog);
     top->addWidget(reload); layout->addLayout(top);
     auto *description=new QLabel("Links die OBS-Szene, daneben die Medien- oder Blackmagic-Quelle auswählen. Regeln werden pro Kombination aus Szene und Quelle gespeichert.\n"
-        "Nur aktivierte Regeln werden angewandt. Beim Deaktivieren werden die ursprünglichen OBS-Quelleneinstellungen wiederhergestellt.", &dialog);
+        "Nur aktivierte Regeln werden angewandt. Ausschalten wirkt sofort auf Video und Audio; Speichern übernimmt den Zustand dauerhaft. Abbrechen stellt die vorherige Freigabe wieder her.", &dialog);
     description->setWordWrap(true); layout->addWidget(description);
     auto *inactive_notice=new QLabel(video_page);inactive_notice->setWordWrap(true);layout->addWidget(inactive_notice);
     const auto update_inactive_notice=[=] {
@@ -779,7 +813,10 @@ static void ma_settings_dialog(int initial_tab) {
     };
     auto *notice_timer=new QTimer(&dialog);
     QObject::connect(notice_timer,&QTimer::timeout,&dialog,update_inactive_notice);notice_timer->start(250);
-    QObject::connect(global,&QCheckBox::toggled,&dialog,[=](bool) {update_inactive_notice();});
+    QObject::connect(global,&QCheckBox::toggled,&dialog,[=](bool active) {
+        ma_video.set_enabled(active);
+        update_inactive_notice();
+    });
     update_inactive_notice();
     auto *splitter=new QSplitter(Qt::Horizontal,&dialog);
     auto *scenes=new QListWidget(splitter); scenes->setMinimumWidth(190);
@@ -1082,13 +1119,13 @@ static void ma_settings_dialog(int initial_tab) {
     ma_add_about_identity(about,about_layout);
     auto *name=new QLabel("MA OBS MediaLink",about);
     name->setStyleSheet("font-size:22px; font-weight:bold;"); about_layout->addWidget(name);
-    about_layout->addWidget(new QLabel("Version 0.46 · BETA",about));
+    about_layout->addWidget(new QLabel("Version 1.0",about));
     auto *summary=new QLabel("Szenen, Video und Audio aus grandMA3 steuern.",about);
     summary->setWordWrap(true); about_layout->addWidget(summary);
     about_layout->addWidget(new QLabel("Copyright © 2026 Oliver Cassel",about));
     ma_add_repository_button(about,about_layout);
     about_layout->addWidget(ma_create_dedication(about));
-    auto *beta_note=new QLabel("Diese Beta-Version befindet sich in Entwicklung.",about);
+    auto *beta_note=new QLabel("Version 1.0 · Erste reguläre Veröffentlichung.",about);
     beta_note->setWordWrap(true); about_layout->addWidget(beta_note); about_layout->addStretch();
     tabs->addTab(about,"Über");
     buttons->button(QDialogButtonBox::Save)->setText("Speichern");
@@ -1111,14 +1148,13 @@ static void ma_settings_dialog(int initial_tab) {
             }
         }
         if (!save_native()) return;
-        ma_video.enabled=global->isChecked();
+        ma_video.set_enabled(global->isChecked());
         if (!ma_video.save()) {
             QMessageBox::warning(&dialog,"MA OBS MediaLink",
                 "Allgemeine Einstellungen wurden gespeichert; Video-/Audioregeln konnten nicht gespeichert werden. Bitte erneut versuchen.");
             return;
         }
         // Saving display/rules never resets runtime or restarts media sources.
-        if (!ma_video.enabled && saved_enabled) ma_video.stop_pilot();
         dialog.accept();
     });
     QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
@@ -1178,7 +1214,7 @@ static void ma_settings_dialog(int initial_tab) {
     if (view.status()!=QSettings::NoError)
         blog(LOG_WARNING,"MA OBS MediaLink: view preferences could not be saved");
     if (outcome!=QDialog::Accepted && same_collection()) {
-        ma_video.rules=saved_rules; ma_video.enabled=saved_enabled;
+        ma_video.rules=saved_rules; ma_video.set_enabled(saved_enabled);
     }
     ma_settings_window=nullptr;
 }
