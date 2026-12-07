@@ -1,9 +1,8 @@
 # MA OBS MediaLink – grandMA3 1.0
 
-Reguläre Veröffentlichung vom 7. Dezember 2026. Grundlage: GitHub main
-`3a49dc48d842e37e707bec3a287991257389ca42` (MA v0.42, OBS v0.46).
-Der OBS-Teil benötigt für diese Änderung keinen neuen Build; das bestehende
-3+7-Kanal-Protokoll und die beiden Fixtureprofile bleiben erhalten.
+Reguläre Veröffentlichung vom 7. Dezember 2026: MA-Plugin 1.0 zusammen mit OBS-Plugin 1.0.0.
+Die automatische Cue-Wertvergabe aus MA v0.43 bleibt erhalten. Das bestehende
+3+7-Kanal-Protokoll und die beiden Fixtureprofile bleiben kompatibel.
 
 ## Import und Einrichtung
 

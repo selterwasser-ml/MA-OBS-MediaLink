@@ -1,4 +1,4 @@
-# MA OBS MediaLink 1.0 BETA · Windows-Setup
+# MA OBS MediaLink 1.0 · Windows-Setup
 
 Der Installer ist für eine normale Installation von **OBS Studio 33 unter Windows x64** bestimmt. Er benötigt Administratorrechte. Portable OBS-Installationen und Windows ARM64 werden von diesem Setup nicht unterstützt.
 
