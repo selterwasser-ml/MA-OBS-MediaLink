@@ -1,15 +1,7 @@
-name: Aktuellen Beta-Entwurf vorbereiten
+name: Historischen v0.46-Beta-Entwurf vorbereiten
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/release-draft.yml'
-      - 'releases/current.json'
-      - 'releases/*.md'
-      - 'tools/release_draft.py'
-      - 'tools/test_release_draft.py'
 
 permissions:
   contents: read

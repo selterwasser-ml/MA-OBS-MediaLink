@@ -423,7 +423,7 @@ static bool restore_position(Source *s) {
     obs_data_release(state);
     return false;
 }
-static const char *source_name(void*) { return "MA OBS MediaLink (BETA)"; }
+static const char *source_name(void*) { return "MA OBS MediaLink"; }
 // OBS source names are UTF-8. Supply names directly from OBS rather than
 // asking users to type potentially misencoded strings into the properties.
 static bool add_scene(void *param, obs_source_t *scene) {
@@ -494,7 +494,7 @@ static obs_properties_t *properties(void *data) {
     obs_property_t *mode_switch = obs_properties_add_list(p, "control_type", "Controller mode",
         OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
     obs_property_list_add_string(mode_switch, "Playlist: NEXT / PREVIOUS (U10)", "playlist");
-    obs_property_list_add_string(mode_switch, "Cue: 24-Bit-Fade + Zielwert (MA OBS MediaLink · BETA)", "cue");
+    obs_property_list_add_string(mode_switch, "Cue: 24-Bit-Fade + Zielwert (MA OBS MediaLink)", "cue");
     obs_properties_add_text(p, "cue_help", "Cue v0.14: DMX 1-3 Fade (24-bit), 4-5 Scene (16-bit), 6-8 Endpoint (24-bit), 9-10 Cue ID (16-bit). ChannelSet position must match the SET value in the MA Cue Note. First event initializes video; interrupted fades retain live scene layers (no frame snapshot).", OBS_TEXT_INFO);
     // Playlist owns scene selection. Legacy scene_a/scene_b settings are kept
     // internally for backwards compatibility with empty playlists.
@@ -1590,7 +1590,7 @@ static bool pilot_start(bool interactive) {
     p.replaced = false;
     pilot_ui_active.store(true);
     pilot_ui_output_owned.store(true);
-    blog(LOG_WARNING, "MA OBS MA-Steuerung v1.0: EXPERIMENTAL transition-wrapper channel 0 active");
+    blog(LOG_INFO, "MA OBS MA-Steuerung v1.0: transition-wrapper channel 0 active");
 
     p.status_timer = new QTimer();
     QObject::connect(p.status_timer, &QTimer::timeout, [] {
