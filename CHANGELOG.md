@@ -1,5 +1,27 @@
 # Änderungen
 
+## Version 1.0.0 – 7. Dezember 2026
+
+- Erste reguläre Windows-x64-Version: OBS-Plugin 1.0.0 und grandMA3-Plugin 1.0.
+- Loop-Änderungen werden nach dem Speichern auch für bereits laufende Medienregeln übernommen. Wiedergabeposition und manueller Pause-/Stop-Zustand bleiben erhalten.
+- Gespeicherte Regeln werden in die laufende Mediensteuerung übernommen, ohne die Quelle oder den Startauslöser neu anzulegen. Nicht gespeicherte Entwürfe bleiben getrennt.
+- Die Freigabe „Video- und Audiosteuerung für diese Szenensammlung“ wirkt jetzt unmittelbar auf die Ausführung. Ausschalten entfernt temporäre Audioregeln und gibt native Quelleneinstellungen zurück. Bearbeiten bleibt möglich; Abbrechen stellt den vorherigen Freigabezustand wieder her.
+- Neue MA-Vorgaben ausschließlich für die Ersteinrichtung: Datenpool 1, Lesesequenz 1, Fade-Fixture 900, Steuerfixture 901, Steuersequenz 900. Gespeicherte Showwerte bleiben erhalten.
+- Erweiterte Regressionstests und Upgradeprüfung von der veröffentlichten v0.46.0-beta.2.
+- Bestehendes sACN-Protokoll und beide Fixtureprofile bleiben kompatibel.
+
+## grandMA3 v0.43 BETA
+
+- Direkte automatische Fade-Werte in allen gültigen OBS-Cues der Lesesequenz; keine Preset-Erzeugung oder Preset-Einstellungen mehr.
+- Zunächst 10er-Abstände, freie Zwischenwerte beim Einfügen und vollständige Neuverteilung bei Platzmangel, doppelten oder vertauschten Werten.
+- Unveränderte 1024 Positionen, 24-Bit-Skalierung und 3+7-Kanal-Übertragung.
+- Entfernte OBS-Note entfernt den gespeicherten Wert; die Nummer ist wieder verfügbar.
+- Fade-Fixture bleibt auswählbar; individuelle Fade-/Delay-Zeiten werden bei Wertänderungen erhalten und zurückgelesen.
+- Alte Einstellungen werden übernommen und bestehende Referenzen in direkte Werte umgewandelt. Bestehende Poolobjekte werden nicht gelöscht.
+- Automatische Regressionstests einschließlich 1024-Cue-Grenze, 600 Bearbeitungszyklen und Schreibfehlern bestanden.
+- Erfolgreicher Funktionstest vom Anwender am 11. November 2026 bestätigt; keine zusätzlichen Versions-/Hardwarekombinationen daraus abgeleitet.
+- OBS-Plugin bleibt v0.46. Bestehende Release-Entwürfe bleiben auf ihrem festgelegten Stand.
+
 ## OBS v0.46 BETA – Testbuild
 
 - Neue Einrichtungen starten mit Universum 1. Gespeicherte Universen und IP-Adressen werden beim Update erhalten.

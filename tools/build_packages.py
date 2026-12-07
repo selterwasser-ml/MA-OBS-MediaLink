@@ -62,10 +62,10 @@ def main():
                         help='Write checksums for existing ZIPs and setup')
     args = parser.parse_args()
     dist = ROOT / "dist"
-    packages = [dist / "MA_OBS_MediaLink_v046_Windows_x64.zip",
-                dist / "MA_OBS_MediaLink_MA042.zip"]
+    packages = [dist / "MA_OBS_MediaLink_v100_Windows_x64.zip",
+                dist / "MA_OBS_MediaLink_MA100.zip"]
     if args.finalize_installer:
-        packages.append(dist / "MA_OBS_MediaLink_v046_Setup_x64.exe")
+        packages.append(dist / "MA_OBS_MediaLink_v100_Setup_x64.exe")
         for path in packages:
             if not path.is_file() or path.stat().st_size == 0:
                 raise FileNotFoundError(path)
@@ -106,7 +106,7 @@ def main():
         if not source.is_file():
             raise FileNotFoundError(source)
     metadata = {
-        "obsPluginVersion": "0.46.0", "maPluginVersion": "0.42",
+        "obsPluginVersion": "1.0.0", "maPluginVersion": "1.0",
         "obsSdkVersion": spec["obsVersion"], "qtVersion": spec["qtVersion"],
         "architecture": spec["architecture"],
         "revision": os.environ.get("MEDIALINK_REVISION", "local-unversioned"),

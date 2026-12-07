@@ -1,49 +1,43 @@
-# MA OBS MediaLink · BETA
+# MA OBS MediaLink 1.0
 
-MA OBS MediaLink verbindet grandMA3 mit OBS Studio. Szenenwechsel, Bildüberblendung sowie Video- und Audiosteuerung folgen den OBS-Cues einer festgelegten grandMA3-Sequenz über sACN.
+MediaLink verbindet grandMA3 mit OBS Studio. Szenenwechsel, Bildüberblendung sowie Video- und Audioregeln folgen den OBS-Cues einer festgelegten grandMA3-Sequenz über sACN.
 
-Copyright © 2026 Oliver Cassel
+Copyright © 2026 Oliver Cassel · Für Farin und Bela.
 
-*Für Farin und Bela.*
+## Version und Download
 
-## Stand
+Erste reguläre Veröffentlichung: **OBS-Plugin 1.0.0 / grandMA3-Plugin 1.0**, Windows x64, OBS 33.
+Der bisherige Aufbau wurde vom Anwender mit OBS 33.0.1 und grandMA3 2.5.0.3 getestet. Die neuen Korrekturen werden zusätzlich durch automatische Regressionstests und den Windows-/Installertest geprüft. Ein zusätzlicher manueller End-to-End-Test der neuen Binärdatei wird dadurch nicht behauptet.
 
-| Komponente | Stand |
-| --- | --- |
-| OBS-Plugin | v0.46 BETA für Windows x64 / OBS 33 |
-| grandMA3-Plugin | v0.42 BETA |
-| Fixtureprofile | MA OBS MediaLink Fade (3 Kanäle) und MA OBS MediaLink Steuerung (7 Kanäle) |
-| Installer | v0.46 mit lokalem MA-Paket und optionaler Löschung der Einstellungen |
+Downloads stehen unter [GitHub Releases](https://github.com/selterwasser-ml/MA-OBS-MediaLink/releases).
 
-Dieses Repository enthält Quellcode und einen [automatischen Windows-Build](docs/BUILD.md). Nach erfolgreichen Tests stellt GitHub Windows-Setup, Windows-ZIP und das passende MA-/Fixture-Paket bereit. Ich habe **v0.46** mit **OBS Studio 33.0.1** und **grandMA3 2.5.0.3** in meinem Aufbau getestet und die vorgesehenen Praxis- und Installationstests abgeschlossen. Dazu gehören das Update von v0.45, die neuen Bedienelemente, beide Deinstallationsvarianten und die Installation auf dem zweiten Rechner ohne Entwicklerwerkzeuge. Andere Versions- und Hardwarekombinationen habe ich damit nicht pauschal geprüft.
+- `MA_OBS_MediaLink_v100_Setup_x64.exe`: Windows-Installer mit Update und Deinstallation.
+- `MA_OBS_MediaLink_v100_Windows_x64.zip`: manuelle Windows-Installation.
+- `MA_OBS_MediaLink_MA100.zip`: MA-Importdateien, Fixtureprofile und Anleitungen.
+- Quellcodepaket und `SHA256SUMS.txt`: Herkunft und Prüfsummen.
 
-In **v0.46** startet eine frische Einrichtung mit Universum **1** und automatischer Multicast-Schnittstelle. Bereits gespeicherte Werte bleiben erhalten. Unter **Allgemein → MA-Paket und Anleitungen öffnen** findest du Fixtures, MA-Plugin und die lokale Startseite. Der Über-Tab zeigt das neue Logo und den GitHub-Link. Bei der Deinstallation entscheidest du, ob deine MediaLink-Einstellungen erhalten bleiben oder gelöscht werden.
+Die macOS-Version ist geplant und nicht Bestandteil dieser Windows-Veröffentlichung.
 
-Die [Versionshinweise für v0.46](releases/v0.46.0-beta.1.md) nennen Änderungen, Download-Dateien und Teststand. Der [Release-Ablauf](docs/BETA_RELEASE.md) übernimmt genau den getesteten Build in einen unveröffentlichten Entwurf. [Stand und nächster Schritt](docs/NEXT_STEPS.md): Entwurf prüfen und anschließend als Pre-release veröffentlichen. Die [vorherige Beta v0.45](releases/v0.45.0-beta.1.md) bleibt unverändert verfügbar.
+## Einrichtung und Bedienung
 
-## Einstieg
+1. [Setup installieren](docs/WINDOWS_INSTALLER.md) oder das [Windows-ZIP](docs/WINDOWS_ZIP.md) verwenden. OBS vor dem Update schließen; bestehende Einstellungen bleiben erhalten.
+2. Beide [Fixtureprofile](fixtures/README.md) importieren und als zusammenhängenden Zehn-Kanal-Block patchen. Fade-Fixture: drei Kanäle; Steuerfixture: sieben Kanäle direkt dahinter.
+3. XML und Lua aus `grandMA3/MA3/` gemeinsam bereitstellen und das [MA-Plugin importieren](grandMA3/README_START_HIER.md).
+4. Bei einer frischen Einrichtung stehen Datenpool **1**, Lesesequenz **1**, Fade-Fixture **900**, Steuerfixture **901** und Steuersequenz **900** bereit. An die eigene Show anpassen; bestehende Einstellungen werden übernommen.
+5. In der Lesesequenz Cue-Notes wie `OBS:1` oder `OBS:6` setzen und die Bridge starten. Fade-Werte werden automatisch direkt in Part 0 gespeichert: zunächst 10, 20, 30; zwischen 10 und 20 erhält eine neue Cue 15. Bei Platzmangel wird neu verteilt. Alle 1024 Positionen bleiben verfügbar.
+6. Im OBS-Dock oder unter **Werkzeuge → MA OBS MediaLink** Universum, Startadresse und Quellenregeln einrichten. Eine zusätzliche Crossfade-Quelle ist nicht erforderlich.
 
-1. [Windows-Paket über GitHub bauen](docs/BUILD.md) und [Setup ausführen](docs/WINDOWS_INSTALLER.md), alternativ [manuell installieren](docs/WINDOWS_ZIP.md) oder [lokal aus dem Quellcode bauen](docs/BUILD.md#lokal-bauen). MediaLink über das Dock oder **Werkzeuge → MA OBS MediaLink** einrichten. Eine zusätzliche Crossfade-Quelle in einer Szene ist nicht erforderlich.
-2. [Fixtureprofile importieren und patchen](fixtures/README.md). Beide Fixtures verwenden zusammen zehn aufeinanderfolgende DMX-Adressen im selben Universum.
-3. [grandMA3-Plugin importieren und einrichten](grandMA3/README_START_HIER.md). Die XML- und Lua-Datei aus grandMA3/MA3/ gemeinsam verwenden. Lesesequenz, Fixture-IDs, Steuersequenz und Presetbereich werden im Plugin festgelegt.
-4. Fade-Preset ausdrücklich in Cue Part 0 speichern. Die Cue-Note `OBS:1` ruft die erste Szene in der OBS-Szenenliste auf, `OBS:6` die sechste. Großbuchstaben, Doppelpunkt, Nummer; ohne Leerzeichen oder führende Nullen.
-5. Universum und Startadresse auf beiden Seiten abgleichen und die Verbindung über die Diagnose prüfen.
+Die OBS-Nummer entspricht der Szenenreihenfolge. Wird eine OBS-Note entfernt, entfernt der nächste Abgleich ihren gespeicherten Fade-Wert. Das Fade-Fixture bleibt auswählbar und kann IndivFades erhalten.
 
-Eine Änderung der Reihenfolge in OBS verändert die Szenennummern. Die Lesesequenz ist unabhängig von der aktuell ausgewählten grandMA3-Sequenz. Die Bridge läuft auf einer vorgesehenen MA-Station.
+## Korrekturen in 1.0
 
-## Verzeichnisse
+**Loop während laufender Wiedergabe:** Eine gespeicherte Änderung wird in die laufende Regel übernommen. Bei vorbereiteten lokalen FFmpeg-Quellen wird das Endverhalten des vorhandenen Decoders angepasst; die Wiedergabeposition bleibt erhalten. Bei VLC und unvorbereiteten Quellen erfolgt das Wiederholen am Medienende über die Mediensteuerung.
 
-| Verzeichnis | Inhalt |
-| --- | --- |
-| OBS/ | C++-/Qt-Plugin, Ressourcen, Windows-Buildskripte, festgelegte Abhängigkeiten und Tests |
-| grandMA3/ | Importdateien, wartbarer Lua-Kern, Erzeugungswerkzeug und Tests |
-| fixtures/ | GDTF-Profile und Patchanleitung |
-| installer/ | Windows-Setup, festgelegter Compiler und Installertest |
-| docs/ | Automatischer Build und Installation des Windows-ZIPs |
-| tools/ | Gemeinsamer Testaufruf und Erzeugung der Downloadpakete |
+**Szenensammlungs-Freigabe:** Ausschalten der Checkbox wirkt sofort auf Video- und Audioregeln. Die Einstellungen bleiben bearbeitbar. Speichern übernimmt den Zustand dauerhaft; Abbrechen stellt den vorherigen Freigabezustand wieder her. Normale OBS-Wiedergabe und eigene OBS-Lautstärkeregler bleiben Sache von OBS.
 
-[Änderungen](CHANGELOG.md) · [Lizenz](LICENSE) · [Drittanbieter und Inhalte](THIRD_PARTY.md)
+Details: [Änderungen](CHANGELOG.md), [OBS-Anleitung](OBS/README.md), [MA-Anleitung](grandMA3/README_START_HIER.md).
 
-## Lizenz
+## Entwicklung
 
-Der Programmcode und die Fixtureprofile stehen unter der GNU GPL Version 2 oder später (GPL-2.0-or-later). Das selbst aufgenommene Foto [Farin und Bela](OBS/data/cats_farin_bela.png) stammt von Oliver Cassel und steht unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Bei Weiterverwendung des Fotos bitte den Namen und die Lizenz nennen. OBS Studio und grandMA3 sind Produkte ihrer jeweiligen Hersteller; dieses Projekt ist keine offizielle Veröffentlichung der Hersteller.
+[Build und Tests](docs/BUILD.md) · [Lizenz](LICENSE) · [Drittanbieter](THIRD_PARTY.md).
+Quellcode und Fixtures: GPL-2.0-or-later. Das Foto „Farin und Bela“ stammt von Oliver Cassel; siehe Lizenzhinweise.

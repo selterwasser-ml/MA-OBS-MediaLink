@@ -64,8 +64,12 @@ $sdkBuild = Join-Path $DepsRoot 'build_obs33_x64'
 $sdk = Join-Path $DepsRoot 'sdk'
 $prefix = "$prebuilt;$qt".Replace('\', '/')
 Write-Host "OBS $($spec.obsVersion): libobs und Frontend-API bauen"
+# The fixed upstream SDK predates newer runner compilers. Keep its warnings
+# visible without treating them as errors; this SDK is not shipped with MediaLink.
+# MediaLink's own build and sanitized regression checks remain separate.
 & cmake --fresh -S $obsSource -B $sdkBuild -G $Generator -A x64 `
   "-DCMAKE_PREFIX_PATH=$prefix" "-DOBS_VERSION_OVERRIDE=$($spec.obsVersion)" `
+  -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF `
   -DENABLE_CORE_MODULES=OFF -DENABLE_FRONTEND=OFF -DENABLE_BROWSER=OFF -DENABLE_SCRIPTING=OFF
 if ($LASTEXITCODE -ne 0) { throw 'OBS SDK configure fehlgeschlagen.' }
 & cmake --build $sdkBuild --target obs-frontend-api --config Release --parallel 1
