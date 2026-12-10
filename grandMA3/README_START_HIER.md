@@ -1,6 +1,6 @@
-# MA OBS MediaLink – grandMA3 1.0
+# MA OBS MediaLink – grandMA3 1.1 BETA
 
-Reguläre Veröffentlichung vom 7. Dezember 2026: MA-Plugin 1.0 zusammen mit OBS-Plugin 1.0.0.
+Tracking-Testversion: MA-Plugin 1.1 BETA zusammen mit OBS-Paket 1.1.0.
 Die automatische Cue-Wertvergabe aus MA v0.43 bleibt erhalten. Das bestehende
 3+7-Kanal-Protokoll und die beiden Fixtureprofile bleiben kompatibel.
 
@@ -20,6 +20,20 @@ Die automatische Cue-Wertvergabe aus MA v0.43 bleibt erhalten. Das bestehende
 6. Bridge starten. Beim ersten Timerlauf und danach ungefähr einmal pro
    Sekunde werden direkte Fade-Werte in Cue Part 0 abgeglichen.
 
+## OBS-Tracking in 1.1 BETA
+
+Tracking ist zunächst ausgeschaltet. **Bridge stoppen → OBS-Tracking → Tracking → Speichern → Bridge starten.** Die Einstellung wird für die gewählte Kombination aus Datenpool und Lesesequenz gespeichert. Unter „Nur eigene Notes“ bleibt das bisherige Verhalten erhalten.
+
+Eine `OBS:`-Note gilt ab ihrer Cue bis zur nächsten eigenen OBS-Note. Beispiel: Cue 1 `OBS:1`, Cue 4 `OBS:2`; Cue 2/3 erben Szene 1, Cue 5 und folgende Szene 2. Rückwärts und direkte Gotos werden anhand der Cue-Reihenfolge aufgelöst. Innerhalb desselben Abschnitts wird kein neuer OBS-Aufruf geschickt, damit ein laufendes Video weiterläuft. Eine erneut ausdrücklich gesetzte OBS-Note beginnt einen neuen Abschnitt, auch bei gleicher Szenennummer.
+
+Die Notes bleiben unverändert. Geerbte Cues erhalten denselben direkten Fade-Zielwert wie ihre Ursprungs-Cue; bestehende IndivFades bleiben beim Schreiben erhalten. Nur eigene OBS-Szenen-Notes benötigen eine der 1024 logischen Positionen. Beim Abschalten des Trackingmodus entfernt der nächste Abgleich die automatisch geschriebenen Werte der Cues ohne eigene OBS-Note.
+
+Vor der ersten OBS-Note erfolgt kein automatischer Szenenaufruf. `OBS:OFF` unterbricht die Vererbung bis zur nächsten gültigen OBS-Szenen-Note und lässt die aktuelle OBS-Szene stehen. Eine ungültige OBS-Note unterbricht die Vererbung ebenfalls und wird in der Diagnose angezeigt. Normale Notes unterbrechen Tracking nicht. Wird eine Szenen-Note gelöscht oder eine Cue verschoben, wird die Zuordnung neu aus der Reihenfolge berechnet.
+
+Status und Diagnose zeigen beispielsweise **„Cue 3 → OBS:1 · geerbt aus Cue 1“**.
+
+Zum Testen: Vorwärts und rückwärts durch Cue 1–5 gehen, direkt auf Cue 3 springen, innerhalb Cue 1–3 ein Video weiterlaufen lassen, eine Zwischen-Cue einfügen, eine OBS-Note entfernen und individuelle Fadezeiten prüfen. Die automatischen Tests ersetzen den Praxistest auf grandMA3/OBS nicht.
+
 ## Automatische Werte
 
 Eine neue Sequenz erhält zunächst 10, 20, 30 usw. Zwischen vorhandenen
@@ -34,10 +48,12 @@ wird die gesamte Lesesequenz neu verteilt. Bis 102 Cues sind Abstände von 10
 möglich; danach verwendet die Neuverteilung kleinere Abstände. Es stehen
 weiterhin genau 1024 logische Positionen (0–1023) mit der bisherigen
 24-Bit-Skalierung zur Verfügung. Bei 1024 Cues werden alle Positionen benutzt.
-Mehr als 1024 gültige OBS-Cues werden vor dem Schreiben abgewiesen.
+Mehr als 1024 gültige eigene OBS-Szenen-Notes werden vor dem Schreiben abgewiesen. Geerbte Cues verbrauchen keine weiteren Positionen.
 Die logischen Zahlen sind keine Prozentwerte und keine Fadezeiten.
 
-Wird eine OBS-Note entfernt, wird beim nächsten Abgleich der ausdrücklich
+Im Trackingmodus wird nach dem Entfernen einer OBS-Note die vorherige Zuordnung übernommen, sofern vorhanden. Der eigene Platz wird wieder frei.
+
+Ohne geerbte Zuordnung wird beim nächsten Abgleich der ausdrücklich
 gespeicherte VideoCrossfade-Wert des eingerichteten Fade-Fixtures aus Part 0
 entfernt. Die Nummer ist anschließend wieder frei. Ohne ausdrücklich
 gespeicherten Wert gilt das normale MA-Tracking weiter; das Entfernen

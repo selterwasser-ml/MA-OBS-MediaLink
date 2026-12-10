@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.1.0-beta.1 – OBS-Tracking
+
+- Wählbarer Trackingmodus pro Datenpool/Lesesequenz, standardmäßig aus.
+- Geerbte OBS-Zuordnung für Rückwärts und direkte Gotos; keine zusätzlichen Szenenaufrufe innerhalb eines Abschnitts.
+- Unveränderte Notes, gemeinsame Fade-Zielwerte und Erhalt von IndivFades.
+- Eigene OBS-Notes belegen die 1024 Positionen; Zwischen-Cues benötigen keine zusätzlichen Positionen.
+- OBS:OFF, Herkunft in Status/Diagnose und per-sequenzbezogene Speicherung.
+- Neue Regressionen einschließlich 1100 Cues und Kaltstart auf geerbter Cue.
+
 ## Version 1.0.0 – 7. Dezember 2026
 
 - Erste reguläre Windows-x64-Version: OBS-Plugin 1.0.0 und grandMA3-Plugin 1.0.

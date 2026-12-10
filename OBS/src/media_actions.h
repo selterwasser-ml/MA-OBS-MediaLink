@@ -1,4 +1,4 @@
-// MA OBS MediaLink v1.0. OBS media commands, independent of the Qt display.
+// MA OBS MediaLink v1.1. OBS media commands, independent of the Qt display.
 #pragma once
 enum class MAMediaIntent { Toggle, Play, Pause, Restart, Stop };
 enum class MAMediaCommand { None, Play, Pause, Restart, Stop };

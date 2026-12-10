@@ -14,7 +14,7 @@ if ((Test-Path 'HKLM:\SOFTWARE\OBS Studio') -or
     throw 'Auf diesem Rechner sind OBS oder MediaLink vorhanden. Test abgebrochen.'
 }
 $repo = Split-Path $PSScriptRoot -Parent
-$setup = Join-Path $repo 'dist\MA_OBS_MediaLink_v100_Setup_x64.exe'
+$setup = Join-Path $repo 'dist\MA_OBS_MediaLink_v101_Setup_x64.exe'
 $testRoot = Join-Path $env:RUNNER_TEMP ('medialink-installer-' + [guid]::NewGuid().ToString('N'))
 $checkRegistration = $true
 $testJunction = $true
@@ -181,14 +181,14 @@ try {
     Invoke-Installer $uninstall @() $true 'final-uninstall'
     Assert-True ((Get-FileHash -LiteralPath $otherFile).Hash -eq $otherHash) 'Abschliessende Deinstallation hat andere Einstellungen veraendert.'
     if ($PreviousSetup) {
-        if ((Get-FileHash -LiteralPath $PreviousSetup -Algorithm SHA256).Hash -ne '5f0495b533fa61326920cc8b6b929f4515d3422c5b47a44a5b9b32ad8b139d7c') {
-            throw 'Der bisherige Installer entspricht nicht der veroeffentlichten v0.46-Beta-2.'
+        if ((Get-FileHash -LiteralPath $PreviousSetup -Algorithm SHA256).Hash -ne 'edee5cd12e2838b5cb209e98c1f04493dc9146f0a0fa2c66265070a2ac638103') {
+            throw 'Der bisherige Installer entspricht nicht der veroeffentlichten Version 1.0.'
         }
-        Invoke-Installer $PreviousSetup $installArgs $true 'install-released-v045'
+        Invoke-Installer $PreviousSetup $installArgs $true 'install-released-v100'
         New-Item -ItemType Directory -Path $settingsPath -Force | Out-Null
         Set-Content -LiteralPath $configFile -Value '{"universe":27,"multicast_interface":"10.55.66.77"}'
         $oldConfigHash = (Get-FileHash -LiteralPath $configFile).Hash
-        Invoke-Installer $setup $installArgs $true 'upgrade-v046-beta2-to-v100'
+        Invoke-Installer $setup $installArgs $true 'upgrade-v100-to-v101'
         Assert-Installed
         Assert-True ((Get-FileHash -LiteralPath $configFile).Hash -eq $oldConfigHash) 'Versionsupdate hat vorhandene Verbindungswerte veraendert.'
         Invoke-Installer $uninstall @('/DELETESETTINGS=1') $true 'uninstall-upgraded-version'

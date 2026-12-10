@@ -285,7 +285,7 @@ end
 A.main();if A.state.running then A.stop() end
 local all='';for _,t in ipairs(displayed) do all=all..t.message end
 assert(all:find('Copyright © 2026 Oliver Cassel',1,true) and all:find('Für Farin und Bela.',1,true))
-assert(all:find('Version 1.0 · Erste reguläre Veröffentlichung.',1,true))
+assert(all:find('Version 1.1 · BETA · OBS-Tracking im Praxistest.',1,true))
 print('PASS: raw mapping, patch, selection, revisions, dispatch, sender lock, startup and About')
 
 -- Setup Save does not require a live hardware/patch preflight.
@@ -384,7 +384,7 @@ GetVar=normal_getvar
 -- Upgrade invalidates callbacks and releases its previous local sender via DelVar.
 A.start(c);local old_epoch=A.state.epoch;A.state.version='0.32'
 local upgraded=assert(loadcore())('MA OBS MediaLink','Bedienung')
-assert(not upgraded.state.running and upgraded.state.epoch>old_epoch and upgraded.state.version=='1.0')
+assert(not upgraded.state.running and upgraded.state.epoch>old_epoch and upgraded.state.version=='1.1')
 assert(variables.MAOBS_ML31_SENDER==nil and variables.MAOBS_ML31_LAST==1)
 local before_upgrade_tick=#commands;A.tick(old_epoch);assert(#commands==before_upgrade_tick)
 print('PASS: v0.33 zero-return GetVar normalization, first Start, missing LAST/TOKEN/HEARTBEAT, idempotent DelVar release, numeric SetVar result/readback, failed claim/timer rollback, stopped runtime on delete refusal, actual diagnosis release, compatible upgrade')
@@ -527,7 +527,7 @@ local all_main_children=main.children;main.children={recovery_main};main.current
 SetVar(nil,'MAOBS_ML31_CONFIG',A.encode(recovery_cfg))
 A.state.version='0.34'
 local B=assert(loadcore())('MA OBS MediaLink','Bedienung')
-assert(B.state.version=='1.0')
+assert(B.state.version=='1.1')
 B.start(recovery_cfg);B.tick(B.state.epoch)
 assert(B.state.running and B.state.map[recovery_entry.key].control==1002)
 assert(stores()==before_recover and legacy_cue.name==legacy_name)
@@ -759,7 +759,7 @@ do
     assert(diagnostics[1]:find('stack traceback',1,true))
     -- The failed factory is retryable after the MA API becomes available.
     blocked=false;public.Bedienung()
-    assert(old_state.version=='1.0' and dialogs[#dialogs].title:find('Betrieb',1,true))
+    assert(old_state.version=='1.1' and dialogs[#dialogs].title:find('Betrieb',1,true))
     assert(not old_state.running and not old_state.ui)
     -- Already initialized runtime failures must not escape the entry either.
     blocked=true;public.Bedienung()
@@ -798,6 +798,8 @@ for _,display_width in ipairs({1280,960,800}) do
     assert(find_ui(base,'UIObject','Auszulesende Sequenz').Font=='Regular18')
     assert(find_ui(base,'UIObject','Beim Öffnen des Plugins').Font=='Regular18')
     click(base,'Abbrechen');finish_ui(co)
+    co,base=begin_ui(function() U.tracking_ui(tc) end)
+    click(base,'Abbrechen');finish_ui(co)
 end
 co,base=begin_ui(function()
     U.box('Textprüfung','Änderungen · Öffnen · Für Farin und Bela.\n\n'..string.rep('Ü',90),{ui_rows={},ui_width=720})
@@ -834,3 +836,5 @@ do
     MessageBox=old_box
     print('PASS: first-use setup defaults DP1/S1/F900/C901/Control900; Cancel writes nothing and stored show settings retained')
 end
+
+assert(loadfile('tests/tracking_cases.lua'))()(A,c,main,cueobject,commands,variables)

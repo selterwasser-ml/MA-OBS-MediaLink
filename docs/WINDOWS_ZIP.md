@@ -1,4 +1,4 @@
-# MA OBS MediaLink 1.0 · Windows x64
+# MA OBS MediaLink 1.1 BETA · Windows x64
 
 Dieses Paket enthält die fertige DLL für OBS Studio 33 (Windows x64), den Shader, das Windows-Icon und den Ordner mit MA-Dateien und Anleitungen. Für eine normale Installation empfehle ich das separate [Windows-Setup](WINDOWS_INSTALLER.md). Der Build verwendet das SDK von OBS 33.0.0 und Qt 6.11.1. Ein erfolgreicher Build ersetzt keinen Test im eigenen OBS-Aufbau.
 

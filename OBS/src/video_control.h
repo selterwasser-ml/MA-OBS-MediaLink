@@ -1,4 +1,4 @@
-// MA OBS MediaLink v1.0 Video + Audio Control - Qt/UI-thread orchestration for OBS media sources.
+// MA OBS MediaLink v1.1 Video + Audio Control - Qt/UI-thread orchestration for OBS media sources.
 // Included exactly once from plugin.cpp, inside its anonymous namespace.
 // Never retain OBS scene/source pointers across a collection switch.
 #pragma once
@@ -781,12 +781,12 @@ static void ma_settings_dialog(int initial_tab) {
     QDialog dialog(static_cast<QWidget *>(obs_frontend_get_main_window()));
     dialog.setWindowIcon(QIcon(QStringLiteral(":/ma-obs-medialink/medialink-logo.png")));
     ma_settings_window=&dialog;
-    dialog.setWindowTitle("MA OBS MediaLink · v1.0 – Einstellungen");
+    dialog.setWindowTitle("MA OBS MediaLink · v1.1 – Einstellungen");
     dialog.resize(1050,720); dialog.setMinimumSize(760,480);
     const QByteArray geometry=view.value("geometry").toByteArray();
     if (!geometry.isEmpty()) dialog.restoreGeometry(geometry);
     auto *window_layout=new QVBoxLayout(&dialog);
-    window_layout->addWidget(new QLabel("MA OBS MediaLink · v1.0",&dialog));
+    window_layout->addWidget(new QLabel("MA OBS MediaLink · v1.1",&dialog));
     auto *tabs=new QTabWidget(&dialog); tabs->setObjectName("medialink_settings_tabs");
     window_layout->addWidget(tabs,1);
     std::function<bool()> save_native;
@@ -1119,13 +1119,13 @@ static void ma_settings_dialog(int initial_tab) {
     ma_add_about_identity(about,about_layout);
     auto *name=new QLabel("MA OBS MediaLink",about);
     name->setStyleSheet("font-size:22px; font-weight:bold;"); about_layout->addWidget(name);
-    about_layout->addWidget(new QLabel("Version 1.0",about));
+    about_layout->addWidget(new QLabel("Version 1.1",about));
     auto *summary=new QLabel("Szenen, Video und Audio aus grandMA3 steuern.",about);
     summary->setWordWrap(true); about_layout->addWidget(summary);
     about_layout->addWidget(new QLabel("Copyright © 2026 Oliver Cassel",about));
     ma_add_repository_button(about,about_layout);
     about_layout->addWidget(ma_create_dedication(about));
-    auto *beta_note=new QLabel("Version 1.0 · Erste reguläre Veröffentlichung.",about);
+    auto *beta_note=new QLabel("Version 1.1 · BETA · OBS-Tracking im Praxistest.",about);
     beta_note->setWordWrap(true); about_layout->addWidget(beta_note); about_layout->addStretch();
     tabs->addTab(about,"Über");
     buttons->button(QDialogButtonBox::Save)->setText("Speichern");

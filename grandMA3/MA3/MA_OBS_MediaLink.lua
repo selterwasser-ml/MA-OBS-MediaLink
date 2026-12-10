@@ -1,14 +1,14 @@
--- MA OBS MediaLink v1.0 | Copyright © 2026 Oliver Cassel
+-- MA OBS MediaLink v1.1 | Copyright © 2026 Oliver Cassel
 -- Für Farin und Bela.
 -- Loading this component only returns an entry function. MA APIs run on invocation.
 local plugin_arguments=table.pack(...)
 local CORE_SOURCE = [====[
--- MA OBS MediaLink v1.0 | Copyright © 2026 Oliver Cassel
+-- MA OBS MediaLink v1.1 | Copyright © 2026 Oliver Cassel
 -- Für Farin und Bela.
 -- One pool plugin, two entry components (UI / startup), one shared runtime.
 -- OBS transport remains the tested 3+7 channel sACN layout.
 local _, componentName, signals, component_handle = ...
-local VERSION='1.0'
+local VERSION='1.1'
 local CONTROL_LABEL='MediaLink – Nicht löschen'
 local ui_display
 local PREFIX='MAOBS_ML31_'
@@ -73,10 +73,10 @@ local function writevar(key,value)
     local matches=actual==value or (type(value)=='number' and tonumber(actual)==value)
     assert(result~=false and result~=0 and matches,'Einstellung konnte nicht gespeichert werden: '..key)
 end
-local config_fields={'dp','main','fade','controller','control','startup'}
+local config_fields={'dp','main','fade','controller','control','startup','tracking'}
 local function default_config()
     return {dp=1,main=1,fade=900,controller=901,control=900,
-        startup=3,configured=0}
+        startup=3,tracking=0,configured=0}
 end
 local function encode(c)
     local parts={'v31'}
@@ -99,6 +99,7 @@ local function validate(c)
     end
     assert(c.dp~=128,'Datenpool 128 ist für Preview reserviert. Einen Show-Datenpool wählen.')
     assert(integer(c.startup,1,3),'Startoption ungültig')
+    assert(integer(c.tracking,0,1),'OBS-Tracking muss aus oder an sein')
     assert(c.main~=c.control,'Lese- und Steuersequenz müssen verschieden sein')
     assert(c.fade~=c.controller,'Fade- und Steuer-Fixture müssen verschieden sein')
     return c
@@ -216,6 +217,7 @@ local function fade_index(a)
 end
 local function parse_scene(note)
     note=tostring(note or '')
+    if note:match('[Oo][Bb][Ss]%s*:%s*[Oo][Ff][Ff]%f[%W]') then return nil,nil,true end
     local token=note:match('[Oo][Bb][Ss]%s*:%s*(%d+)')
     if not token then return nil,note:lower():find('obs%s*:') and 'Ungültige OBS-Note' or nil end
     local n=integer(token,1,65535)
@@ -246,32 +248,70 @@ local function decode_revision_label(label)
     if not number or not scene or not raw or not token then return nil end
     return cue_signature(number,scene,raw),token
 end
-local function read_cue(c,cue)
-    local scene,why=parse_scene(prop(cue,'Note'))
-    if not scene then return nil,why end
+-- Resolve from cue order, never from playback history. Invalid OBS notes
+-- and OBS:OFF form barriers; a normal note does not interrupt inheritance.
+local function effective_cues(c)
+    local main=sequence(c,c.main);assert(main,'Lesesequenz fehlt')
+    local rows={}
+    for _,cue in ipairs(main:Children()) do
+        local number=integer(prop(cue,'no'),1,999999999)
+        if number then rows[#rows+1]={cue=cue,number=number} end
+    end
+    table.sort(rows,function(a,b) return a.number<b.number end)
+    local origin,scene,blocked
+    for _,row in ipairs(rows) do
+        local own,why,off=parse_scene(prop(row.cue,'Note'))
+        if own then origin=row;scene=own;blocked=nil
+        elseif why or off then origin=nil;scene=nil;blocked=why end
+        row.problem=why
+        if own or (c.tracking==1 and origin and not off) then
+            row.scene=scene;row.origin=origin;row.inherited=own==nil
+        elseif c.tracking==1 and blocked and not off then
+            row.problem=why or 'OBS-Tracking durch ungültige vorherige OBS-Note unterbrochen'
+        end
+    end
+    return rows
+end
+local function read_cue(c,cue,binding)
     local number=integer(prop(cue,'no'),1,999999999)
     if not number then return nil,'Cue-Nummer nicht lesbar' end
-    local part=cue[1];if not part then return nil,'Cue Part 0 fehlt' end
+    if not binding then
+        if c.tracking==1 then
+            for _,row in ipairs(effective_cues(c)) do
+                if row.number==number then binding=row;break end
+            end
+            if not binding then return nil,'Cue gehört nicht zur Lesesequenz' end
+        else
+            local scene,why=parse_scene(prop(cue,'Note'))
+            if not scene then return nil,why end
+            binding={scene=scene,origin={cue=cue,number=number},inherited=false}
+        end
+    end
+    if not binding.scene then return nil,binding.problem end
+    local origin=binding.origin
+    local part=origin.cue[1];if not part then return nil,'Ursprungs-Cue Part 0 fehlt' end
     local a=attrdata(part,c.fade,'VideoCrossfade')
     local index,raw=fade_index(a)
     if index==nil or a.abs_preset then return nil,'Automatischer Fade-Wert noch nicht abgeglichen' end
-    local key=cue_key(c,number)
-    return {key=key,number=number/1000,scene=scene,index=index,raw=raw,
-        signature=cue_signature(number,scene,raw)}
+    if binding.inherited then
+        if not cue[1] then return nil,'Cue Part 0 fehlt' end
+        local actual=attrdata(cue[1],c.fade,'VideoCrossfade')
+        if rawvalue(actual)~=raw or actual.abs_preset then return nil,'Geerbter Fade-Wert noch nicht abgeglichen' end
+    end
+    -- One metadata revision per explicit anchor, shared by its whole section.
+    return {key=cue_key(c,origin.number),number=number/1000,scene=binding.scene,index=index,raw=raw,
+        source_number=origin.number/1000,inherited=binding.inherited,
+        signature=cue_signature(origin.number,binding.scene,raw)}
 end
 local function inventory(c)
-    local main=sequence(c,c.main);assert(main,'Lesesequenz fehlt')
     local items,problems={},{}
-    for _,cue in ipairs(main:Children()) do
-        if tonumber(prop(cue,'no')) and tonumber(prop(cue,'no'))>0 then
-            local ok,item,why=pcall(read_cue,c,cue)
-            if ok and item then items[#items+1]=item
-            elseif not ok or why then
-                problems[#problems+1]='Cue '..tostring((tonumber(prop(cue,'no')) or 0)/1000)..': '..clean_error(ok and why or item)
-            end
+    for _,row in ipairs(effective_cues(c)) do
+        local ok,item,why=pcall(read_cue,c,row.cue,row)
+        if ok and item then items[#items+1]=item
+        elseif not ok or why then
+            problems[#problems+1]='Cue '..tostring(row.number/1000)..': '..clean_error(ok and why or item)
         end
     end
-    table.sort(items,function(a,b) return a.number<b.number end)
     return items,problems
 end
 -- No global programmer clearing. Only the dedicated target fixture is touched.
@@ -311,24 +351,22 @@ end
 -- Read explicit Part 0 data only. The dedicated Fade-Fixture is managed in
 -- this sequence; other fixtures, notes, cue timing and other parts are untouched.
 local function plan_fades(c)
-    local main=sequence(c,c.main);assert(main,'Lesesequenz fehlt')
-    local rows,remove={},{}
-    for _,cue in ipairs(main:Children()) do
-        local number=integer(prop(cue,'no'),1,999999999)
-        if number then
-            local scene,why=parse_scene(prop(cue,'Note'))
-            local part=cue[1]
-            local a=part and attrdata(part,c.fade,'VideoCrossfade')
-            if scene then
-                assert(part,'Cue '..(number/1000)..': Part 0 fehlt')
-                for i,other in ipairs(cue:Children()) do
-                    assert(i==1 or not attrdata(other,c.fade,'VideoCrossfade'),
-                        'Cue '..(number/1000)..': Fade-Fixture nur in Part 0 speichern')
-                end
-                rows[#rows+1]={cue=cue,number=number,index=fade_index(a),before=a}
-            elseif not why and rawvalue(a)~=nil then
-                remove[#remove+1]={cue=cue,number=number,before=a}
+    local bindings=effective_cues(c)
+    local rows,remove,inherited={},{},{}
+    for _,binding in ipairs(bindings) do
+        local cue,number=binding.cue,binding.number
+        local part=cue[1]
+        local a=part and attrdata(part,c.fade,'VideoCrossfade')
+        if binding.scene then
+            assert(part,'Cue '..(number/1000)..': Part 0 fehlt')
+            for i,other in ipairs(cue:Children()) do
+                assert(i==1 or not attrdata(other,c.fade,'VideoCrossfade'),
+                    'Cue '..(number/1000)..': Fade-Fixture nur in Part 0 speichern')
             end
+            local row={cue=cue,number=number,index=fade_index(a),before=a,binding=binding}
+            if binding.inherited then inherited[#inherited+1]=row else rows[#rows+1]=row end
+        elseif not binding.problem and rawvalue(a)~=nil then
+            remove[#remove+1]={cue=cue,number=number,before=a}
         end
     end
     assert(#rows<=1024,'Mehr als 1024 OBS-Cues: keine eindeutigen Fade-Werte verfügbar')
@@ -378,7 +416,14 @@ local function plan_fades(c)
             row.raw=raw24(row.target);writes[#writes+1]=row
         end
     end
-    return {rows=rows,writes=writes,remove=remove,rebuilt=rebuild}
+    local targets={};for _,row in ipairs(rows) do targets[row.number]=row.target end
+    for _,row in ipairs(inherited) do
+        row.target=assert(targets[row.binding.origin.number],'Tracking-Ursprung fehlt')
+        if row.index~=row.target or (row.before and row.before.abs_preset) then
+            row.raw=raw24(row.target);writes[#writes+1]=row
+        end
+    end
+    return {rows=rows,writes=writes,remove=remove,inherited=inherited,rebuilt=rebuild}
 end
 local function sync_fades(c)
     local plan=plan_fades(c)
@@ -640,22 +685,27 @@ local function sync_one(c,items)
         end
     end
     -- Keep entries while work remains; dispatch independently revalidates current cue.
-    for key in pairs(S.map) do
-        local exists=false;for _,entry in ipairs(items) do if entry.key==key then exists=true;break end end
-        if not exists then S.map[key]=nil end
-    end
+    local present={};for _,entry in ipairs(items) do present[entry.key]=true end
+    for key in pairs(S.map) do if not present[key] then S.map[key]=nil end end
 end
 local function dispatch(c)
     local main=sequence(c,c.main);assert(main,'Lesesequenz wurde entfernt')
     local cue=main:CurrentChild()
-    if not cue then S.previous=nil;return end
+    if not cue then S.previous=nil;S.last_section=nil;return end
     local number=integer(prop(cue,'no'),1,999999999)
-    if not number then S.previous=nil;return end
+    if not number then S.previous=nil;S.last_section=nil;return end
     local key=cue_key(c,number)
-    if S.previous==key then return end
+    if c.tracking~=1 and S.previous==key then return end
     local entry,why=read_cue(c,cue)
     if not entry then
-        if why then status_error('Aktuelle Cue: '..why) else S.previous=key end
+        if c.tracking==1 then S.last_section=nil end
+        if why then status_error('Aktuelle Cue: '..why) else S.previous=key;S.last_section=nil end
+        return
+    end
+    if c.tracking==1 and S.last_section==entry.signature then
+        S.previous=key
+        S.status='Aktiv · Cue '..entry.number..' → OBS:'..entry.scene..
+            (entry.inherited and ' · geerbt aus Cue '..entry.source_number or '')
         return
     end
     local mapped=S.map[entry.key]
@@ -666,8 +716,9 @@ local function dispatch(c)
     local verified,why=metadata_ok(c,control_cue(c,mapped.control),entry,mapped.token)
     assert(verified,why)
     cmd('Goto '..seqaddr(c)..' Cue '..mapped.control..' Fade 0')
-    S.previous=key;S.events=S.events+1
-    S.status='Aktiv · Cue '..entry.number..' → OBS:'..entry.scene
+    S.previous=key;S.last_section=entry.signature;S.events=S.events+1
+    S.status='Aktiv · Cue '..entry.number..' → OBS:'..entry.scene..
+        (entry.inherited and ' · geerbt aus Cue '..entry.source_number or '')
     log(S.status)
 end
 local tick
@@ -731,7 +782,7 @@ local function start(c)
     local previous_last=readvar('LAST')
     S.owner=tostring(safe(SerialNumber) or 'Station')..':'..tostring({}):gsub('table: ','')
     S.vars=gv();S.config=copy(c);S.epoch=S.epoch+1
-    S.previous=nil;S.map={};S.items=nil;S.issues={};S.ticks=9;S.events=0
+    S.previous=nil;S.last_section=nil;S.map={};S.items=nil;S.issues={};S.ticks=9;S.events=0
     S.in_tick=false;S.last_poll=nil;S.writes_this_tick=0
     local ok,why=xpcall(function()
         writevar('SENDER',S.owner)
@@ -982,7 +1033,7 @@ local function native_dialog(t)
 end
 local function box(title,message,extra)
     local context=gv()
-    local t={title='MA OBS MediaLink · v'..VERSION..' – '..title,message=message,
+    local t={title='MA OBS MediaLink · v'..VERSION..' BETA – '..title,message=message,
         commands={{value=0,name='Schließen'}},autoCloseOnInput=false}
     for k,v in pairs(extra or {}) do t[k]=v end
     local custom=native_dialog(t)
@@ -1043,10 +1094,34 @@ local function setup(c)
     local nextc=copy(c)
     for _,f in ipairs(fields) do nextc[f[2]]=tonumber(answer.inputs[f[1]]) end
     nextc.startup=answer.selectors['06 Beim Öffnen des Plugins'];nextc.configured=1
+    if nextc.dp~=c.dp or nextc.main~=c.main then
+        nextc.tracking=integer(readvar('TRACK_DP'..nextc.dp..'_S'..nextc.main),0,1) or 0
+    end
     validate(nextc);writevar('CONFIG',encode(nextc));S.config=copy(nextc)
     box('Einrichtung','Die Einstellungen wurden gespeichert.\n\n'..
         'Vor dem Start unter Prüfen / Diagnose die Fixtures und den Patch kontrollieren.\n\n'..
         'Eine bereits belegte Sequenz lässt sich unter Steuersequenz prüfen und übernehmen.')
+    return nextc
+end
+local function tracking_ui(c)
+    require_stopped()
+    local answer=box('OBS-Tracking','Lesesequenz '..c.main..' · Datenpool '..c.dp..'\n\n'..
+        'An: Cues ohne OBS-Note erben die vorherige OBS-Zuordnung. Rückwärts und Goto werden aus der Cue-Reihenfolge aufgelöst. '..
+        'Innerhalb desselben Abschnitts läuft die Szene weiter. OBS:OFF unterbricht die Vererbung.\n\n'..
+        'Aus: Nur Cues mit eigener OBS-Note lösen eine Zuordnung aus.',
+        {ui_rows={{name='01 OBS-Notes'}},selectors={{name='01 OBS-Notes',type=1,selectedValue=c.tracking,
+            values={['Nur eigene Notes']=0,['Tracking']=1}}},
+         commands={{value=1,name='Speichern'},{value=0,name='Abbrechen'}}})
+    if not answer.success or answer.result~=1 then return c end
+    local nextc=copy(c);nextc.tracking=answer.selectors['01 OBS-Notes'];validate(nextc)
+    local key='TRACK_DP'..c.dp..'_S'..c.main;local previous=readvar(key)
+    writevar(key,nextc.tracking)
+    local ok,why=pcall(writevar,'CONFIG',encode(nextc))
+    if not ok then
+        if previous==nil then clearvar(key) else writevar(key,previous) end
+        error(why,0)
+    end
+    S.config=copy(nextc)
     return nextc
 end
 local function ma_build_version()
@@ -1095,6 +1170,11 @@ local function diagnosis(c)
         local items,issues=inventory(c)
         local cues={'OBS-Cues\nGültig: '..#items..' · Probleme: '..#issues}
         for i=1,math.min(#issues,12) do cues[#cues+1]=issues[i] end
+        for i=1,math.min(#items,12) do
+            local entry=items[i]
+            cues[#cues+1]='Cue '..entry.number..' → OBS:'..entry.scene..
+                (entry.inherited and ' · geerbt aus Cue '..entry.source_number or ' · eigene Note')
+        end
         lines[#lines+1]=table.concat(cues,'\n')
         for _,issue in ipairs(issues) do log(issue) end
     end
@@ -1111,7 +1191,7 @@ local function diagnosis(c)
 end
 local function about()
     box('Über','MA OBS MediaLink\nVersion '..VERSION..'\nSzenen, Video und Audio aus grandMA3 steuern.\n\n'..
-        'Copyright © 2026 Oliver Cassel\n\nFür Farin und Bela.\n\nVersion 1.0 · Erste reguläre Veröffentlichung.')
+        'Copyright © 2026 Oliver Cassel\n\nFür Farin und Bela.\n\nVersion 1.1 · BETA · OBS-Tracking im Praxistest.')
 end
 local function main(display_handle,argument)
     if S.vars and S.vars~=gv() then
@@ -1146,13 +1226,14 @@ local function main(display_handle,argument)
                  ui_action_name=function() return S.running and 'Stoppen' or 'Starten' end,
                  ui_hint='Vor Änderungen an der Einrichtung die Bridge stoppen.',
                  commands={{value=1,name=S.running and 'Stoppen' or 'Starten'},
-                    {value=2,name='Einrichtung'},
+                    {value=2,name='Einrichtung'},{value=3,name='OBS-Tracking'},
                     {value=4,name='Steuersequenz'},{value=5,name='Prüfen / Diagnose'},
                     {value=6,name='Über'},{value=0,name='Schließen'}}})
             if gv()~=dialog_context or not result.success or result.result==0 then break end
             local action_ok,problem=xpcall(function()
                 if result.result==1 then if S.running then stop('Aus') else start(c) end
                 elseif result.result==2 then c=setup(c)
+                elseif result.result==3 then c=tracking_ui(c)
                 elseif result.result==4 then adoption(c)
                 elseif result.result==5 then diagnosis(c)
                 elseif result.result==6 then about() end
@@ -1169,7 +1250,7 @@ if rawget(_G,'MAOBS_TEST_MODE') then
         plan_fades=plan_fades,sync_fades=sync_fades,read_cue=read_cue,inventory=inventory,
         preflight=preflight,verify_patch=verify_patch,revision=revision,find_revision=find_revision,isolated=isolated,
         start=start,stop=stop,tick=tick,startup=startup,main=main,state=S,adoption=adoption,
-        setup=setup,clean_error=clean_error,
+        setup=setup,tracking_ui=tracking_ui,effective_cues=effective_cues,clean_error=clean_error,
         readvar=readvar,writevar=writevar,clearvar=clearvar,diagnosis=diagnosis,
         dmx16=dmx16,cue_key=cue_key,decode_revision_label=decode_revision_label,
         revision_label=revision_label,matching_revision=matching_revision,ma_build_version=ma_build_version,
@@ -1187,14 +1268,14 @@ local function traceback(value)
     return tostring(value)
 end
 local function show_error(phase,detail)
-    local report='MA OBS MediaLink 1.0: '..phase..'\n'..tostring(detail)
+    local report='MA OBS MediaLink 1.1: '..phase..'\n'..tostring(detail)
     local printed=false
     if type(ErrPrintf)=='function' then printed=pcall(ErrPrintf,'%s',report) end
     if not printed and type(Printf)=='function' then pcall(Printf,'%s',report) end
     local first=tostring(detail):match('([^\n]+)') or 'Unbekannter Fehler'
     if type(MessageBox)=='function' then
         pcall(MessageBox,{
-            title='MA OBS MediaLink · v1.0 – Startfehler',
+            title='MA OBS MediaLink · v1.1 – Startfehler',
             message='Das Plugin konnte nicht gestartet werden.\n\nSchritt: '..phase..'\n'..first..
                 '\n\nWeitere Details stehen im System Monitor.',
             commands={{value=0,name='Schließen'}}})
@@ -1205,7 +1286,7 @@ local function main(...)
     local phase='Codeprüfung'
     local result=table.pack(xpcall(function()
         if not runtime then
-            local chunk,why=load(CORE_SOURCE,'@MA OBS MediaLink v1.0 core','t',_ENV)
+            local chunk,why=load(CORE_SOURCE,'@MA OBS MediaLink v1.1 core','t',_ENV)
             if not chunk then error(why,0) end
             phase='Initialisierung'
             local entry=chunk(table.unpack(plugin_arguments,1,plugin_arguments.n))

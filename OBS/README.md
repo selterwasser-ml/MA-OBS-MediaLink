@@ -1,8 +1,22 @@
-# MA OBS MediaLink 1.0
+# MA OBS MediaLink 1.1 BETA
 
 MA OBS MediaLink steuert OBS-Szenen, Video und Audio über grandMA3.
 
-## Neu in 1.0
+## OBS-Tracking in 1.1 BETA
+
+Tracking ist zunächst ausgeschaltet. **Bridge stoppen → OBS-Tracking → Tracking → Speichern → Bridge starten.** Die Einstellung wird für die gewählte Kombination aus Datenpool und Lesesequenz gespeichert. Unter „Nur eigene Notes“ bleibt das bisherige Verhalten erhalten.
+
+Eine `OBS:`-Note gilt ab ihrer Cue bis zur nächsten eigenen OBS-Note. Beispiel: Cue 1 `OBS:1`, Cue 4 `OBS:2`; Cue 2/3 erben Szene 1, Cue 5 und folgende Szene 2. Rückwärts und direkte Gotos werden anhand der Cue-Reihenfolge aufgelöst. Innerhalb desselben Abschnitts wird kein neuer OBS-Aufruf geschickt, damit ein laufendes Video weiterläuft. Eine erneut ausdrücklich gesetzte OBS-Note beginnt einen neuen Abschnitt, auch bei gleicher Szenennummer.
+
+Die Notes bleiben unverändert. Geerbte Cues erhalten denselben direkten Fade-Zielwert wie ihre Ursprungs-Cue; bestehende IndivFades bleiben beim Schreiben erhalten. Nur eigene OBS-Szenen-Notes benötigen eine der 1024 logischen Positionen. Beim Abschalten des Trackingmodus entfernt der nächste Abgleich die automatisch geschriebenen Werte der Cues ohne eigene OBS-Note.
+
+Vor der ersten OBS-Note erfolgt kein automatischer Szenenaufruf. `OBS:OFF` unterbricht die Vererbung bis zur nächsten gültigen OBS-Szenen-Note und lässt die aktuelle OBS-Szene stehen. Eine ungültige OBS-Note unterbricht die Vererbung ebenfalls und wird in der Diagnose angezeigt. Normale Notes unterbrechen Tracking nicht. Wird eine Szenen-Note gelöscht oder eine Cue verschoben, wird die Zuordnung neu aus der Reihenfolge berechnet.
+
+Status und Diagnose zeigen beispielsweise **„Cue 3 → OBS:1 · geerbt aus Cue 1“**.
+
+Zum Testen: Vorwärts und rückwärts durch Cue 1–5 gehen, direkt auf Cue 3 springen, innerhalb Cue 1–3 ein Video weiterlaufen lassen, eine Zwischen-Cue einfügen, eine OBS-Note entfernen und individuelle Fadezeiten prüfen. Die automatischen Tests ersetzen den Praxistest auf grandMA3/OBS nicht.
+
+## Aus Version 1.0
 
 - Gespeicherte Loop-/Endverhaltensänderungen erreichen bereits laufende Medienregeln, ohne den Startauslöser neu anzulegen.
 - Die Checkbox für die Video-/Audiosteuerung der Szenensammlung wirkt sofort. Bearbeiten bleibt möglich; Speichern übernimmt dauerhaft, Abbrechen stellt den vorherigen Freigabezustand wieder her.
