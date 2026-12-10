@@ -1,0 +1,14 @@
+{
+  "repository": "selterwasser-ml/MA-OBS-MediaLink",
+  "tag": "v1.1.0-beta.1",
+  "title": "MA OBS MediaLink 1.1 BETA – OBS-Tracking",
+  "obsPluginVersion": "1.1.0",
+  "maPluginVersion": "1.1",
+  "sourceCommit": "2e28322cbfd2d30d08a327f79ba72bf3d38c97e9",
+  "buildRunId": 48525111601,
+  "artifactId": 16393129484,
+  "artifactSha256": "dec857136947be7b93cbef98b2a2faaa52d0e4a9852828137dc21a8e2ce25004",
+  "setupSha256": "8ef4e15472b247f8e7d394000754c9e92fb6aa12239d0a0ab7c83f58277ebb79",
+  "testedOBS": "Automatische C++-Regressionen, OBS-33-Build und Windows-Installertest einschließlich Upgrade von 1.0 erfolgreich. Reales OBS-Tracking für diese Testversion noch nicht im Anwenderaufbau getestet.",
+  "testedGrandMA3": "Lua- und native UI-Regressionen einschließlich Tracking/Goto/IndivFades und 1100 Cues erfolgreich. Praxistest auf grandMA3 für diese Testversion steht aus."
+}
